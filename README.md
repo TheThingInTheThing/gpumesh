@@ -224,6 +224,13 @@ Job: examples/grid_search.py (6b9415d1275e)
     result: {"lr": 0.01, "epochs": 100, "val_accuracy": 0.948, ...}
 ```
 
+Want the real PyTorch workflow instead of the dependency-free demo? Run
+[`examples/pytorch_sweep.py`](examples/pytorch_sweep.py) — a tiny network
+swept over a 4-point hyperparameter grid via `@mesh` + `.map()`, with the
+results collected into a pandas DataFrame (`GPUMesh.results_to_dataframe`).
+Install `torch` on every worker (gpumesh ships your code, not your
+environment); the example runs on CPU-only workers too.
+
 ### Code normally
 
 This is the entire point. Once a worker is connected, every machine sees the same pool. Write normal Python and mark the heavy functions:

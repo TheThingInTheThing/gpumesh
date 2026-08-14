@@ -4,6 +4,14 @@ All notable changes to gpumesh are documented here.
 
 ## [Unreleased]
 
+### Added — a PyTorch hyperparameter sweep example
+
+`examples/pytorch_sweep.py` shows the workflow people actually arrive for:
+a tiny feed-forward network decorated with `@mesh`, swept over a 4-point
+hyperparameter grid with `.map()`, results collected into a pandas DataFrame
+via `GPUMesh.results_to_dataframe()`. Runs on CPU-only workers; torch must be
+installed on every worker (gpumesh ships your code, not your environment).
+
 ## [1.3.0] — 2026-08-14
 
 The theme of this release is **the coordinator no longer guesses how workers
