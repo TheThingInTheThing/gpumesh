@@ -4,6 +4,13 @@ All notable changes to gpumesh are documented here.
 
 ## [Unreleased]
 
+### Fixed — Quickstart drives which machine each step runs on
+
+The Quickstart now says up front that the coordinator joins its own pool, so a
+single machine is enough to try the whole flow (it just is not distributed yet);
+labels step 1 and step 2 with the machine they belong to ("machine A" / "machine
+B"), and makes explicit that the `--token` must be identical on both machines.
+
 ## [1.3.0] — 2026-08-14
 
 The theme of this release is **the coordinator no longer guesses how workers

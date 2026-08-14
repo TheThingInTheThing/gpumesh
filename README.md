@@ -122,7 +122,18 @@ gpumesh 1.3.0 (3.11.9, Windows)
 From nothing to a task running across two machines. The terminal output below
 is real, copied from an actual run.
 
+> **One machine is enough to try this.** The coordinator joins its own pool
+> automatically (step 1 is a working mesh by itself), so you can run steps 1–3
+> all on the same laptop and it still works — it just is not *distributed* yet.
+> Add a second machine (step 2) when you want to see them share the load.
+
+The steps below assume two machines, **machine A** and **machine B**. Each step
+says which machine the command runs on, and they stay the same machine across
+the whole quickstart.
+
 ### 1. Start a coordinator (machine A)
+
+Run these commands on **machine A** only:
 
 ```bash
 pip install gpumesh
@@ -152,6 +163,10 @@ gpumesh serve --port 8000 --token mysecret
 Prefer a guided wizard? Run `gpumesh setup`.
 
 ### 2. Join a worker (machine B)
+
+Run these commands on **machine B only**. The `--token` here must be the
+**exact same token** you started the coordinator with on machine A — if the two
+differ, this machine cannot join the pool:
 
 ```bash
 pip install gpumesh
