@@ -76,6 +76,30 @@ def _fmt_uptime(seconds: float) -> str:
     return f"{h}:{m:02d}:{s:02d}" if h else f"{m}:{s:02d}"
 
 
+def _check_db_path_writable(db_path: str) -> None:
+    """Fail early (naming the path) when the --db location cannot be written.
+
+    ``Database`` opens the path with SQLite lazily, so an unwritable location
+    would otherwise surface as a raw OSError much later and without pointing at
+    the path the user passed. Check the controlling directory up front instead:
+    SQLite creates the file on first write (WAL + schema), so the directory is
+    what must be writable. When the file already exists, it must be writable too.
+    """
+    path = os.path.abspath(db_path)
+    directory = os.path.dirname(path) or os.path.abspath(os.curdir)
+    if os.path.isfile(path):
+        if not os.access(path, os.W_OK):
+            print(red(f"[ERROR] Cannot write the database: {path}"))
+            print(yellow("   The file exists but is not writable."))
+            print(dim("   Fix its permissions, or pass a different --db path."))
+            sys.exit(1)
+    elif not os.access(directory, os.W_OK):
+        print(red(f"[ERROR] Cannot write the database: {path}"))
+        print(yellow(f"   The directory '{directory}' is not writable."))
+        print(dim("   Fix its permissions, or pass a different --db path."))
+        sys.exit(1)
+
+
 _TICKER_FRAMES = ("|", "/", "-", "\\")
 
 
@@ -215,10 +239,41 @@ def cmd_serve(args):
               "firewall."))
         print(dim("   Start 'gpumesh serve' as Administrator, or open "
               f"port {args.port} manually (see hint above)."))
+
+    # --host-ip must name an address this machine actually has. Auto-detection
+    # ranks real LAN addresses best, so a hand-supplied address that is not one
+    # of them is almost always a typo that is doomed to time out (WinError
+    # 10060). Fail loudly instead of shipping a coordinator workers cannot reach.
+    requested_ip = getattr(args, "host_ip", "")
+    if isinstance(requested_ip, str) and requested_ip.strip():
+        requested_ip = requested_ip.strip()
+        owned = set(utils.lan_ip_candidates()) | {"127.0.0.1", "::1", "0.0.0.0"}
+        if requested_ip not in owned:
+            print(red(f"[ERROR] --host-ip {requested_ip} is not an address on this machine."))
+            print(yellow("   This machine's addresses:"))
+            for ip in utils.lan_ip_candidates():
+                print(dim(f"     {ip}"))
+            print(dim("   Pass one of the addresses above, or omit --host-ip to auto-detect."))
+            sys.exit(1)
+
+    # The --db path must be usable before we start listening, so a typo or a
+    # read-only location fails here with the path named, not midway through.
+    _check_db_path_writable(args.db)
+
     try:
         httpd = server.serve("0.0.0.0", args.port, args.db, token,
                              discovery=not args.no_discovery,
                              safe_mode=args.safe_mode)
+    except PermissionError as exc:
+        print(red(f"[ERROR] {exc}"))
+        if args.port < 1024:
+            print(yellow(f"   Cannot bind port {args.port}: it is a privileged port "
+                         "(<1024), which needs elevated privileges."))
+            print(dim(f"   Try: gpumesh serve --port {args.port + 1000}"))
+        else:
+            print(yellow("   Permission denied binding the port."))
+            print(dim(f"   Try: gpumesh serve --port {args.port + 1}"))
+        sys.exit(1)
     except OSError as exc:
         print(red(f"[ERROR] {exc}"))
         print(yellow(f"   Port {args.port} is already in use."))

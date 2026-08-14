@@ -589,3 +589,59 @@ class TestCoordinatorStatusSink:
         status_mod.set_active(False)
         assert status_mod.is_active() is False
         assert status_mod.snapshot() == []
+
+
+class TestServeStartupErrors:
+    """cmd_serve explains common startup failures instead of a raw OSError."""
+
+    def _serve_args(self, **overrides):
+        from types import SimpleNamespace
+
+        base = dict(
+            token="test123", safe_mode=False, port=8000, db="gpumesh.db",
+            host_ip="", no_discovery=False, tailscale=False, public=False,
+        )
+        base.update(overrides)
+        return SimpleNamespace(**base)
+
+    def test_privileged_port_permission_error(self, capsys):
+        args = self._serve_args(port=80)
+        with patch("gpumesh.cli.server.serve", side_effect=PermissionError("denied")):
+            with pytest.raises(SystemExit):
+                from gpumesh.cli import cmd_serve
+                cmd_serve(args)
+        out = capsys.readouterr().out
+        assert "privileged port" in out
+        assert "--port" in out
+
+    def test_host_ip_not_owned_lists_addresses(self, capsys):
+        args = self._serve_args(host_ip="203.0.113.9")
+        with patch("gpumesh.utils.lan_ip_candidates", return_value=["192.168.1.10"]):
+            with pytest.raises(SystemExit):
+                from gpumesh.cli import cmd_serve
+                cmd_serve(args)
+        out = capsys.readouterr().out
+        assert "not an address on this machine" in out
+        assert "192.168.1.10" in out
+
+    def test_db_directory_unwritable_names_path(self, capsys, tmp_path):
+        args = self._serve_args(db=str(tmp_path / "gpumesh.db"))
+        with patch("os.access", return_value=False):
+            with pytest.raises(SystemExit):
+                from gpumesh.cli import cmd_serve
+                cmd_serve(args)
+        out = capsys.readouterr().out
+        assert "Cannot write the database" in out
+        assert str(tmp_path / "gpumesh.db") in out
+
+    def test_db_existing_file_unwritable_names_path(self, capsys, tmp_path):
+        db_file = tmp_path / "gpumesh.db"
+        db_file.write_text("x")
+        args = self._serve_args(db=str(db_file))
+        with patch("os.access", return_value=False):
+            with pytest.raises(SystemExit):
+                from gpumesh.cli import cmd_serve
+                cmd_serve(args)
+        out = capsys.readouterr().out
+        assert "Cannot write the database" in out
+        assert str(db_file) in out

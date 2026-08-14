@@ -4,6 +4,18 @@ All notable changes to gpumesh are documented here.
 
 ## [Unreleased]
 
+### Fixed — coordinator start-up explains common failures
+
+`gpumesh serve` now diagnoses the three most common non-port-in-use start-up
+failures instead of surfacing a raw `OSError`:
+
+- Binding a privileged port (<1024) fails with a "needs elevated privileges"
+  message and a suggested higher port.
+- A `--host-ip` that is not an address on this machine is rejected up front,
+  listing the machine's actual addresses (from `lan_ip_candidates()`).
+- An unwritable `--db` path is detected before listening starts and reported
+  with the path named.
+
 ## [1.3.0] — 2026-08-14
 
 The theme of this release is **the coordinator no longer guesses how workers
