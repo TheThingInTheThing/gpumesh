@@ -158,7 +158,8 @@ gpumesh serve --port 8000 --token mysecret
 > anyone else connects.
 >
 > Windows: run as Administrator so the firewall rule is added for you. Without
-> it, workers on other machines may be blocked.
+> it, workers on other machines may be blocked. See
+> [docs/windows.md](docs/windows.md) for the full Windows setup guide.
 
 Prefer a guided wizard? Run `gpumesh setup`.
 
@@ -576,7 +577,7 @@ Each worker runs a benchmark on join and gets a 0–100 score:
 | `401 bad token` | Use the same token on coordinator and worker |
 | Coordinator unreachable | Check firewall; is the coordinator running? |
 | Task timed out | Increase `--timeout` or split tasks |
-| Windows connection error | Run `gpumesh serve` as Administrator for firewall rules |
+| Windows connection error | See [docs/windows.md](docs/windows.md) — usually a firewall block (10060) or no coordinator (10061) |
 | Worker not showing up | Both on the same network? Try `gpumesh radar` |
 | `ModuleNotFoundError: torch` | `pip install gpumesh[gpu]` |
 | UDP broadcast not working | Use `gpumesh join URL` directly |

@@ -11,6 +11,14 @@ single machine is enough to try the whole flow (it just is not distributed yet);
 labels step 1 and step 2 with the machine they belong to ("machine A" / "machine
 B"), and makes explicit that the `--token` must be identical on both machines.
 
+### Added — a Windows setup guide
+
+`docs/windows.md` (linked from the README) covers why running the coordinator as
+Administrator matters (`try_add_firewall_rule()` silently does nothing without
+it), adding the firewall rule manually with `netsh`, `python -m gpumesh` vs
+`gpumesh`, and how to tell a firewall block (timeout, WinError 10060) from a
+coordinator that is not running (refused, WinError 10061).
+
 ## [1.3.0] — 2026-08-14
 
 The theme of this release is **the coordinator no longer guesses how workers
